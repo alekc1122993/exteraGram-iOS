@@ -27,22 +27,6 @@ jobs:
           submodules: 'recursive'
           fetch-depth: '0'
 
-      - name: Free disk space
-        run: |
-          set -x
-          df -h /
-          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
-          for app in /Applications/Xcode*.app; do
-            case "$app" in
-              */"Xcode_${XCODE_VERSION}"*.app) echo "keep $app" ;;
-              *) echo "remove $app"; sudo rm -rf "$app" ;;
-            esac
-          done
-          sudo rm -rf /Library/Developer/CoreSimulator/Caches ~/Library/Developer/CoreSimulator/Caches ~/Library/Caches/Homebrew ~/Library/Caches/pip || true
-          xcrun simctl delete unavailable || true
-          sudo rm -rf /usr/local/lib/android || true
-          df -h /
-
       - name: Xcode
         run: |
           set -x
@@ -54,6 +38,22 @@ jobs:
           xcodebuild -version
           df -h /
           sw_vers
+
+      - name: Free disk space
+        run: |
+          set -x
+          df -h /
+          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          for app in /Applications/Xcode*.app; do
+            case "$app" in
+              */"Xcode_${XCODE_VERSION}"*.app) echo "keep $app" ;;
+              *) echo "remove $app"; sudo rm -rf "$app" ;;
+            esac
+          done
+          xcrun simctl delete unavailable || true
+          sudo rm -rf /Library/Developer/CoreSimulator/Caches ~/Library/Developer/CoreSimulator/Caches ~/Library/Caches/Homebrew ~/Library/Caches/pip || true
+          sudo rm -rf /usr/local/lib/android || true
+          df -h /
 
       - name: Create canonical source directory
         run: |
