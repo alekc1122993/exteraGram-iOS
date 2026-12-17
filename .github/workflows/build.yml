@@ -34,7 +34,11 @@ jobs:
           echo "Нужен Xcode $XCODE_VERSION"
           if [ -d "/Applications/Xcode_$XCODE_VERSION.app" ]; then
             sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
+            # часть genrule (dav1d) жёстко использует /Applications/Xcode.app
+            sudo rm -rf /Applications/Xcode.app
+            sudo ln -s "/Applications/Xcode_$XCODE_VERSION.app" /Applications/Xcode.app
           fi
+          ls -ld /Applications/Xcode.app
           xcodebuild -version
           df -h /
           sw_vers
@@ -47,6 +51,7 @@ jobs:
           for app in /Applications/Xcode*.app; do
             case "$app" in
               */"Xcode_${XCODE_VERSION}"*.app) echo "keep $app" ;;
+              */"Xcode.app") echo "keep symlink $app" ;;
               *) echo "remove $app"; sudo rm -rf "$app" ;;
             esac
           done
