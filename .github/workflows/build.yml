@@ -60,6 +60,16 @@ jobs:
           sudo rm -rf /usr/local/lib/android || true
           df -h /
 
+      - name: Metal Toolchain
+        run: |
+          set -x
+          sudo xcodebuild -license accept || true
+          if ! xcrun metal --version; then
+            sudo xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun metal --version
+          xcrun metallib --version || true
+
       - name: Create canonical source directory
         run: |
           set -x
