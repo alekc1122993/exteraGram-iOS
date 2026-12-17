@@ -15,9 +15,10 @@ concurrency:
 
 jobs:
   build:
-    # macos-15 = arm64 (M1), Xcode 26.2 already installed.
-    # macos-13 (оригинал) и macos-26 сейчас не выдаются бесплатным аккаунтам (задача висит в очереди и отменяется).
-    runs-on: macos-15
+    # macos-15-intel: 4 CPU, 16 ГБ RAM, ~104 ГБ свободно, Xcode 26.2 установлен, раннер выдаётся сразу.
+    # macos-13 (оригинал) и macos-26 не выдаются аккаунту (очередь 15 минут и отмена),
+    # macos-15 (arm64) выдаётся с задержкой и имеет мало места на диске.
+    runs-on: macos-15-intel
     timeout-minutes: 355
 
     steps:
@@ -33,7 +34,7 @@ jobs:
           XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
           for app in /Applications/Xcode*.app; do
             case "$app" in
-              */"Xcode_${XCODE_VERSION}.app") echo "keep $app" ;;
+              */"Xcode_${XCODE_VERSION}"*.app) echo "keep $app" ;;
               *) echo "remove $app"; sudo rm -rf "$app" ;;
             esac
           done
