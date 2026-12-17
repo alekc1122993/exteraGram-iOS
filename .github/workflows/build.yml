@@ -15,7 +15,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    # macos-15 = arm64 (M1), Xcode 26.2 already installed.
+    # macos-13 (оригинал) и macos-26 сейчас не выдаются бесплатным аккаунтам (задача висит в очереди и отменяется).
+    runs-on: macos-15
     timeout-minutes: 355
 
     steps:
@@ -23,6 +25,22 @@ jobs:
         with:
           submodules: 'recursive'
           fetch-depth: '0'
+
+      - name: Free disk space
+        run: |
+          set -x
+          df -h /
+          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          for app in /Applications/Xcode*.app; do
+            case "$app" in
+              */"Xcode_${XCODE_VERSION}.app") echo "keep $app" ;;
+              *) echo "remove $app"; sudo rm -rf "$app" ;;
+            esac
+          done
+          sudo rm -rf /Library/Developer/CoreSimulator/Caches ~/Library/Developer/CoreSimulator/Caches ~/Library/Caches/Homebrew ~/Library/Caches/pip || true
+          xcrun simctl delete unavailable || true
+          sudo rm -rf /usr/local/lib/android || true
+          df -h /
 
       - name: Xcode
         run: |
@@ -72,8 +90,13 @@ jobs:
           rm -rf "$OUTPUT_PATH"
           mkdir -p "$OUTPUT_PATH"
           for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" $OUTPUT_PATH/
+            cp "$f" "$OUTPUT_PATH/"
           done
+          mkdir -p "$OUTPUT_PATH/dsyms"
+          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM; do
+            cp -R "$f" "$OUTPUT_PATH/dsyms/" || true
+          done
+          (cd "$OUTPUT_PATH/dsyms" && zip -qr ../Telegram.DSYMs.zip .) || true
           ls -lh "$OUTPUT_PATH"
           df -h /
 
@@ -81,7 +104,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-ipa
-          path: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
+          path: |
+            /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
+            /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
           if-no-files-found: error
 
       - name: Release
@@ -95,4 +120,6 @@ jobs:
           body: |
             Неподписанная сборка exteraGram для iOS ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }}).
             Подпишите её AltStore, Sideloadly или TrollStore своим Apple ID.
-          files: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
+          files: |
+            /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
+            /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
