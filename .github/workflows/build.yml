@@ -105,14 +105,8 @@ jobs:
           OUTPUT_PATH="build/artifacts"
           rm -rf "$OUTPUT_PATH"
           mkdir -p "$OUTPUT_PATH"
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" "$OUTPUT_PATH/"
-          done
-          mkdir -p "$OUTPUT_PATH/dsyms"
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM; do
-            cp -R "$f" "$OUTPUT_PATH/dsyms/" || true
-          done
-          (cd "$OUTPUT_PATH/dsyms" && zip -qr ../Telegram.DSYMs.zip .) || true
+          ls -l bazel-bin/Telegram/Telegram.ipa
+          cp -L bazel-bin/Telegram/Telegram.ipa "$OUTPUT_PATH/Telegram.ipa"
           ls -lh "$OUTPUT_PATH"
           df -h /
 
@@ -120,9 +114,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-ipa
-          path: |
-            /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
-            /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
+          path: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
           if-no-files-found: error
 
       - name: Release
@@ -136,6 +128,4 @@ jobs:
           body: |
             Неподписанная сборка exteraGram для iOS ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }}).
             Подпишите её AltStore, Sideloadly или TrollStore своим Apple ID.
-          files: |
-            /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
-            /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
+          files: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
